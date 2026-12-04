@@ -245,6 +245,15 @@ button.cancelarBtn{background:var(--bad);border-color:var(--bad);color:#fff;font
 .janela{background:var(--surface);width:100%;max-width:640px;max-height:92vh;overflow:auto;border-radius:18px 18px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:14px;border-top:4px solid var(--lima)}
 .janela h3{margin:0;font-family:var(--display);font-stretch:condensed;font-size:1.5rem}
 </style>
+<style id="fjkMaiusc">/* padrão FJK: tudo em LETRA MAIÚSCULA, com letras um pouco menores (proporção) */
+body,body *{text-transform:uppercase!important}::placeholder{text-transform:uppercase}
+body{font-size:14.5px!important}
+.gTiles button{font-size:13.5px!important;letter-spacing:.04em}.gTiles .gIc{font-size:27px!important}
+button.grande{font-size:16.5px!important}
+h2{font-size:.9rem!important}label{font-size:.74rem!important}
+input[type=text],input:not([type]),input[type=search],textarea,input[type=number],select{font-size:16px!important}
+.topoTxt .sub,#hoje{letter-spacing:0!important}
+</style>
 </head>
 <body class="naInicio">
 <header class="topo">
@@ -259,7 +268,7 @@ button.cancelarBtn{background:var(--bad);border-color:var(--bad);color:#fff;font
     <button class="grande gCad" data-ir="gest">📊 Gestão</button>
   </div>
 
-  <!-- GESTÃO (senha 0000) -->
+  <!-- GESTÃO (senha da nuvem, padrão 2020) -->
   <div id="tGest" hidden>
     <div class="gTiles">
       <button data-ir="ent" style="--c:#1f7a4d"><span class="gIc">🚚</span>Entradas</button>
@@ -427,11 +436,19 @@ button.cancelarBtn{background:var(--bad);border-color:var(--bad);color:#fff;font
   <div id="tCad" hidden>
     <section class="panel cadeado" id="cadTrava">
       <h2 style="border:0;padding:0">🔒 Área protegida</h2>
-      <label for="cadSenha">Digite a senha</label>
-      <input type="password" id="cadSenha" inputmode="numeric" maxlength="8" autocomplete="off">
+      
+      <input type="password" id="cadSenha" hidden>
       <button class="primary" id="cadEntrar">Entrar</button>
     </section>
     <div id="cadConteudo" hidden style="display:flex;flex-direction:column;gap:18px">
+      <div class="gTiles" id="cfgTiles">
+        <button data-ir="usu" style="--c:#8a5a12"><span class="gIc">👤</span>Usuários</button>
+        <button data-ir="sen" style="--c:#5f6b73"><span class="gIc">🔑</span>Senhas</button>
+        <button data-ir="bkp" style="--c:#2f8fa8"><span class="gIc">☁️</span>Backup</button>
+        <button data-ir="con" style="--c:#2c4f7c"><span class="gIc">🔗</span>Conexão</button>
+      </div>
+      <section class="panel" id="cfgUsu"><h2>Usuários</h2><div id="cfgUsuBox"></div></section>
+      <section class="panel" id="cfgSen"><h2>Senhas</h2><div id="cfgSenBox"></div></section>
       <section class="panel">
         <h2 id="cadTit">Fazendas</h2>
         <p class="note" id="cadNota"></p>
@@ -559,10 +576,10 @@ function filaFotos(id,antes,depois,tab){
 
 /* ---------- Navegação ---------- */
 let tela='inicio',cadLiberado=false;
-const TITULOS={inicio:'Abastecimentos',gest:'Gestão',abast:'Abastecer',ent:'Entradas',est:'Estoque',hist:'Estoque / Histórico',cad:'Configurações',eq:'Equipamentos',op:'Operadores',sai:'Saídas'};
+const TITULOS={inicio:'Abastecimentos',gest:'Gestão',abast:'Abastecer',ent:'Entradas',est:'Estoque',hist:'Estoque / Histórico',cad:'Configurações',usu:'Configurações › Usuários',sen:'Configurações › Senhas',bkp:'Configurações › Backup',con:'Configurações › Conexão',eq:'Equipamentos',op:'Operadores',sai:'Saídas'};
 function ir(t){
   tela=t;document.body.classList.toggle('naInicio',t==='inicio');
-  $('tAbast').hidden=t!=='abast';$('tGest').hidden=t!=='gest';$('tEnt').hidden=t!=='ent';$('tSai').hidden=t!=='sai';$('tEst').hidden=t!=='est';$('tHist').hidden=t!=='hist';$('tCad').hidden=!['cad','eq','op'].includes(t);
+  $('tAbast').hidden=t!=='abast';$('tGest').hidden=t!=='gest';$('tEnt').hidden=t!=='ent';$('tSai').hidden=t!=='sai';$('tEst').hidden=t!=='est';$('tHist').hidden=t!=='hist';$('tCad').hidden=!['cad','eq','op','usu','sen','bkp','con'].includes(t);
   $('titulo').textContent=TITULOS[t];
   if(t==='inicio')cadLiberado=false;else limparTela(t);
   render();window.scrollTo(0,0);
@@ -576,8 +593,8 @@ function limparTela(t){
   if(t==='est'){fest.faz='';fest.per='30'}
   if(t==='sai'){fs.faz=null;$('saQtd').value='';$('saObs').value='';$('saData').value=chaveDia()}
 }
-/* Abastecer: sem senha. Gestão: senha 0000; dentro dela Entradas, Estoque, Histórico e Configurações */
-const DA_GESTAO=['ent','sai','est','hist','cad','eq','op'];
+/* Abastecer: sem senha. Gestão: senha da nuvem (padrão 2020); dentro dela Entradas, Estoque, Histórico e Configurações */
+const DA_GESTAO=['ent','sai','est','hist','cad','eq','op','usu','sen','bkp','con'];
 document.querySelectorAll('[data-ir]').forEach(b=>b.onclick=async()=>{const t=b.dataset.ir;
   if(t==='abast'){ir(t);return}
   if(t==='gest'){if(gestaoLiberada()||await pedirSenhaTec('Senha da Gestão')){liberaGestao();ir('gest')}return}
@@ -591,7 +608,8 @@ function liberaGestao(){cadLiberado=true;try{localStorage.setItem('ab_gestOk',pe
 let senhaDig='',senhaRes=null;
 function mostrarSenha(){$('senhaValor').textContent='●'.repeat(senhaDig.length)+'○'.repeat(Math.max(0,SENHA.length-senhaDig.length))}
 function verSenha(v){$('tecSenha').hidden=!v;$('senhaFundo').hidden=!v}
-function pedirSenhaTec(tit){return new Promise(r=>{if(senhaRes)senhaRes(false);senhaRes=r;senhaDig='';$('senhaTit').textContent=tit||'Digite a senha';mostrarSenha();verSenha(true)})}
+/* senhas na nuvem (padrão 2020), teclado padrão FJK */
+function pedirSenhaTec(tit,tipo){return new Promise(r=>FJKAC.teclado(tit||'Digite a senha',FJKAC.senha(tipo||'gestao'),()=>r(true)))}
 const fimSenha=v=>{const r=senhaRes;senhaRes=null;verSenha(false);senhaDig='';if(r)r(v)};
 $('senhaFundo').onclick=()=>fimSenha(false);
 $('tecSenha').addEventListener('pointerdown',e=>e.preventDefault());
@@ -604,11 +622,11 @@ $('tecSenha').addEventListener('click',e=>{const b=e.target.closest('button[data
 document.addEventListener('keydown',e=>{if($('tecSenha').hidden||e.ctrlKey||e.metaKey||e.altKey)return;
   const k=/^[0-9]$/.test(e.key)?e.key:e.key==='Backspace'?'del':e.key==='Enter'?'ok':e.key==='Escape'?'cancelar':null;if(!k)return;
   e.preventDefault();const b=$('tecSenha').querySelector(`button[data-s="${k}"]`);if(b)b.click()});
-$('btnVoltar').onclick=()=>ir(DA_GESTAO.includes(tela)?'gest':'inicio');
+$('btnVoltar').onclick=()=>ir(['usu','sen','bkp','con'].includes(tela)?'cad':DA_GESTAO.includes(tela)?'gest':'inicio');
 function render(){
   if(tela==='abast')renderAbast();
   if(tela==='hist')renderHist();
-  if(['cad','eq','op'].includes(tela))renderCad();
+  if(['cad','eq','op','usu','sen','bkp','con'].includes(tela))renderCad();
   if(tela==='ent')renderEnt();
   if(tela==='sai')renderSai();
   if(tela==='est')renderEst();
@@ -781,14 +799,8 @@ function janela(html,montar,cls){
 }
 function perguntar(txt,sim,cor,ok){janela(`<h3>${esc(txt)}</h3><div class="row"><button id="jNao">Cancelar</button><button class="primary" id="jSim" style="background:${cor};border-color:${cor}">${sim}</button></div>`,(j,fechar)=>{j.querySelector('#jNao').onclick=fechar;j.querySelector('#jSim').onclick=()=>{fechar();ok()}})}
 const confirmar=(txt,ok)=>perguntar(txt,'Sim, excluir','var(--bad)',ok);
-async function pedirSenha(ok){if(await pedirSenhaTec('Senha para alterar'))ok();}
-function pedirSenhaAntiga(ok){
-  janela(`<h3>🔒 Senha</h3><p class="note">Este registro já está no sistema. Para alterar, digite a senha.</p><input type="password" id="jS" inputmode="numeric" style="text-align:center;font-size:1.8rem;letter-spacing:.5em"><div class="row"><button id="jC">Cancelar</button><button class="primary" id="jO">Liberar</button></div>`,(j,fechar)=>{
-    const i=j.querySelector('#jS');setTimeout(()=>i.focus(),60);
-    const ir=()=>{if(i.value===SENHA){fechar();ok()}else{toast('Senha incorreta');i.value='';i.focus()}};
-    j.querySelector('#jO').onclick=ir;i.onkeydown=e=>{if(e.key==='Enter')ir()};j.querySelector('#jC').onclick=fechar;
-  });
-}
+async function pedirSenha(ok){if(await pedirSenhaTec('Senha para alterar','alterar'))ok();}
+function pedirSenhaAntiga(ok){pedirSenha(ok)}
 function editar(rec,origem){
   if(!rec)return;
   const t={...rec,fotos:[0,1,2,3].map(i=>(rec.fotos||[])[i]||null)};
@@ -1407,8 +1419,8 @@ async function exportar(tipo){
 $('hPdf').onclick=()=>exportar('pdf');$('hImg').onclick=()=>exportar('img');$('hXls').onclick=()=>exportar('xls');
 
 /* ---------- Cadastros ---------- */
-function entrarCad(){if($('cadSenha').value===SENHA){cadLiberado=true;$('cadSenha').value='';renderCad()}else{toast('Senha incorreta');$('cadSenha').value=''}}
-$('cadEntrar').onclick=entrarCad;$('cadSenha').onkeydown=e=>{if(e.key==='Enter')entrarCad()};
+function entrarCad(){if($('cadSenha').value===FJKAC.senha('gestao')){cadLiberado=true;$('cadSenha').value='';renderCad()}else{toast('Senha incorreta');$('cadSenha').value=''}}
+$('cadEntrar').onclick=async()=>{if(await pedirSenhaTec('Senha da Gestão')){cadLiberado=true;renderCad()}};$('cadSenha').onkeydown=e=>{if(e.key==='Enter')entrarCad()};
 function salvarCad(msg){
   delete cad.inicial;gravar(K.cad,cad);
   fila=fila.filter(f=>f.acao!=='cadastros');fila.push({acao:'cadastros',dados:cad,senha:SENHA});gravar(K.fila,fila);
@@ -1422,8 +1434,11 @@ function renderCad(){
   const modo=['eq','op'].includes(tela)?tela:'cad';
   $('cadTit').textContent={eq:'Equipamentos por fazenda',op:'Operadores por fazenda',cad:'Fazendas'}[modo];
   $('cadNota').textContent={eq:'Cada equipamento fica dentro de uma fazenda. Use ⇄ para mudar de fazenda — os abastecimentos antigos continuam registrados na fazenda onde foram feitos.',op:'Cada operador fica dentro de uma fazenda e aparece no Abastecer só dessa fazenda.',cad:'Cadastre aqui as fazendas. Os equipamentos e operadores ficam nas abas próprias da Gestão.'}[modo];
-  $('cadAddFaz').hidden=modo!=='cad';$('cadMov').hidden=modo!=='eq';$('cadAvanc').hidden=modo!=='cad';$('cadBackup').hidden=modo!=='cad';
-  $('cadTit').parentNode.hidden=modo==='cad';if(modo==='cad')$('cadAvanc').open=true; // Configurações: só a conexão com a nuvem
+  $('cadAddFaz').hidden=modo!=='cad';$('cadMov').hidden=modo!=='eq';$('cadAvanc').hidden=tela!=='con';$('cadBackup').hidden=tela!=='bkp';
+  $('cadTit').parentNode.hidden=modo==='cad';$('cadAvanc').open=true;
+  /* Configurações: botões Usuários, Senhas, Backup e Conexão; cada um abre a sua tela */
+  $('cfgTiles').hidden=tela!=='cad';$('cfgUsu').hidden=tela!=='usu';$('cfgSen').hidden=tela!=='sen';
+  if(tela==='usu')FJKAC.usuarios($('cfgUsuBox'));if(tela==='sen')FJKAC.senhas($('cfgSenBox'));
   $('cadLista').innerHTML=cad.fazendas.map(f=>{
     const eqs=eqsDaFaz(f.id),ina=cad.equipamentos.filter(e=>e.fazendaId===f.id&&e.inativo);
     if(modo==='cad')return `<div class="fzBloco"><div class="fzCab"><b>${esc(f.nome)}</b><span><button class="mini" data-rf="${f.id}">✎</button> <button class="mini" data-xf="${f.id}">🗑</button></span></div><p class="note" style="margin:0;padding:10px 14px">${eqs.length} equipamento(s) · ${(cad.operadores||[]).filter(o=>o.fazendaId===f.id&&!o.inativo).length} operador(es)</p></div>`;
@@ -1585,7 +1600,7 @@ window.addEventListener('online',carregar);
 setInterval(()=>{if(document.visibilityState==='visible')carregar()},60000);
 
 /* ---------- Início ---------- */
-const VERSAO='22';
+const VERSAO='23';
 function marcaAtualizado(d){if(d)gravar('ab_sync',d);const x=ler('ab_sync',null);const t=x?new Date(x):new Date();
   $('hoje').textContent=`Atualizado ${String(t.getDate()).padStart(2,'0')}/${String(t.getMonth()+1).padStart(2,'0')} às ${fmtHora(t.toISOString())} – v${VERSAO}`}
 marcaAtualizado();
@@ -1593,7 +1608,7 @@ marcaAtualizado();
 const _vDesc=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value');
 function mascaraData(inp){
   if(inp.dataset.mask)return;inp.dataset.mask='1';
-  const box=document.createElement('span');box.className='dataBox';inp.parentNode.insertBefore(box,inp);box.appendChild(inp);
+  const box=document.createElement('span');box.className='dataBox dataBR';inp.parentNode.insertBefore(box,inp);box.appendChild(inp);
   const txt=document.createElement('span');txt.className='dataTxt';box.insertBefore(txt,inp);
   const upd=()=>{const v=_vDesc.get.call(inp);txt.textContent=v?fmtData(v):'dd/mm/aaaa';txt.classList.toggle('vazio',!v)};
   Object.defineProperty(inp,'value',{configurable:true,get(){return _vDesc.get.call(inp)},set(v){_vDesc.set.call(inp,v);upd()}});
@@ -1605,5 +1620,338 @@ statusNuvem();carregar();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>
 <style>body:not(.naInicio) #btnMenuFJK{display:none!important}</style><script>try{if(/[?&]menu=1/.test(location.search))localStorage.setItem('fjkMenu','1');if(localStorage.getItem('fjkMenu')==='1')document.getElementById('btnMenuFJK').hidden=false}catch(e){}</script>
+<script>/* tudo que se digita fica em LETRA MAIÚSCULA */document.addEventListener('input',function(e){var t=e.target;if(!t||!(t.tagName==='TEXTAREA'||(t.tagName==='INPUT'&&/^(text|search|)$/i.test(t.type||''))))return;if(t.inputMode==='url'||t.id==='apiUrl')return;var v=t.value,u=v.toLocaleUpperCase('pt-BR');if(v===u)return;var s=null,f=null;try{s=t.selectionStart;f=t.selectionEnd}catch(x){}t.value=u;try{if(s!=null)t.setSelectionRange(s,f)}catch(x){}},true);</script>
+<script>
+/* padrão FJK (igual ao Gestão FJK/Tratos): teclado numérico do sistema e calendário próprio */
+(function(){const st=document.createElement('style');st.textContent="#tecNum{position:fixed;left:0;right:0;bottom:0;z-index:100002;background:#f4f6f1;border-top:3px solid #a7c232;border-radius:18px 18px 0 0;box-shadow:0 -6px 20px rgba(0,0,0,.18);padding:10px 12px calc(10px + env(safe-area-inset-bottom));display:none;max-width:560px;margin:0 auto}\n#tecNum.on{display:block}\n#tecNum .tnTit{font-weight:800;font-size:15px;color:#1f3d1c;margin:0 4px 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}\n#tecNum .tnG{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}\n#tecNum .tnL{display:none;max-width:560px;margin:0 auto;padding:2px 0 4px}\n#tecNum.tnLet .tnL{display:block}\n#tecNum.tnLet .tnG{display:none}\n#tecNum.tnLet{background:#d1d4da;padding-left:3px;padding-right:3px;border-top-color:#d1d4da}\n#tecNum .tnL .kp{display:none}\n#tecNum[data-pg=L] .kp.pL,#tecNum[data-pg=A] .kp.pA,#tecNum[data-pg=S] .kp.pS{display:block}\n#tecNum .tnL .kr{display:flex;gap:6px;margin:0 0 11px}\n#tecNum .tnL .kr.r2{padding:0 calc((100% - 54px) / 20)}\n#tecNum .tnL button{flex:1 1 0;min-width:0;height:44px;padding:0;border:0;border-radius:6px;background:#fff;box-shadow:0 1px 0 #898a8d;font-size:24px;font-weight:400;color:#000;text-transform:none}\n#tecNum .tnL button.kc{background:#abb0ba;font-size:17px}\n#tecNum .tnL button.kw{flex:1.45 1 0}\n#tecNum .tnL button.kx{flex:2.6 1 0}\n#tecNum .tnL button.ksp{flex:5.6 1 0;font-size:16px}\n#tecNum .tnL button.kc.on{background:#fff}\n#tecNum .tnL .r3s button:not(.kw){flex:1.5 1 0}\n#tecNum .tnL button.pr{background:#abb0ba}\n#tecNum .tnL button.kc.pr{background:#fff}\n#tecNum.tnLet .tnB{margin-top:2px}\n#tecNum.tnLet .tnAbc{display:none!important}\n#tecNum.tnLet .tnTit{margin-left:8px;margin-right:8px}\n#tecNum .tnB{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-top:7px}\n#tecNum .tnG,#tecNum .tnB,#tecNum .tnTit{max-width:460px;margin-left:auto;margin-right:auto}\n#tecNum button{height:52px;border-radius:12px;border:1.5px solid #d9e0d4;background:#fff;font-size:24px;font-weight:700;color:#1f3d1c;cursor:pointer;-webkit-user-select:none;user-select:none;touch-action:manipulation}\n#tecNum button.pr{filter:brightness(.88)}\n#tecNum .tnCin{background:#eceff1;font-size:16px}\n#tecNum .tnB button{font-size:15px;font-weight:800;height:48px;white-space:nowrap;padding:0 4px}\n#tecNum .tnCan{background:#c62828;border-color:#c62828;color:#fff}\n#tecNum .tnVol{background:#eceff1;color:#455a64}\n#tecNum .tnVol:disabled{opacity:.45}\n#tecNum .tnOk{background:#2e7d32;border-color:#2e7d32;color:#fff}\n.tnOn #corpo{padding-bottom:calc(var(--tnH,330px) + 20px)!important}\nhtml.tnOn .modal{align-items:flex-start}\nhtml.tnOn .modal .caixa{max-height:calc(100dvh - var(--tnH,330px) - 24px)!important}\n#tecSen{position:fixed;left:0;right:0;bottom:0;z-index:100002;background:#f4f6f1;border-top:3px solid #a7c232;border-radius:18px 18px 0 0;box-shadow:0 -6px 20px rgba(0,0,0,.18);padding:10px 12px calc(10px + env(safe-area-inset-bottom));display:none;max-width:560px;margin:0 auto}\n#tecSen.on{display:block}\n#tecSen .tnTit{font-weight:800;font-size:15px;color:#1f3d1c;margin:0 4px 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}\n#tecSen .tnG{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}\n#tecSen .tnL{display:none;max-width:560px;margin:0 auto;padding:2px 0 4px}\n#tecSen.tnLet .tnL{display:block}\n#tecSen.tnLet .tnG{display:none}\n#tecSen.tnLet{background:#d1d4da;padding-left:3px;padding-right:3px;border-top-color:#d1d4da}\n#tecSen .tnL .kp{display:none}\n#tecSen[data-pg=L] .kp.pL,#tecSen[data-pg=A] .kp.pA,#tecSen[data-pg=S] .kp.pS{display:block}\n#tecSen .tnL .kr{display:flex;gap:6px;margin:0 0 11px}\n#tecSen .tnL .kr.r2{padding:0 calc((100% - 54px) / 20)}\n#tecSen .tnL button{flex:1 1 0;min-width:0;height:44px;padding:0;border:0;border-radius:6px;background:#fff;box-shadow:0 1px 0 #898a8d;font-size:24px;font-weight:400;color:#000;text-transform:none}\n#tecSen .tnL button.kc{background:#abb0ba;font-size:17px}\n#tecSen .tnL button.kw{flex:1.45 1 0}\n#tecSen .tnL button.kx{flex:2.6 1 0}\n#tecSen .tnL button.ksp{flex:5.6 1 0;font-size:16px}\n#tecSen .tnL button.kc.on{background:#fff}\n#tecSen .tnL .r3s button:not(.kw){flex:1.5 1 0}\n#tecSen .tnL button.pr{background:#abb0ba}\n#tecSen .tnL button.kc.pr{background:#fff}\n#tecSen.tnLet .tnB{margin-top:2px}\n#tecSen.tnLet .tnAbc{display:none!important}\n#tecSen.tnLet .tnTit{margin-left:8px;margin-right:8px}\n#tecSen .tnB{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-top:7px}\n#tecSen .tnG,#tecSen .tnB,#tecSen .tnTit{max-width:460px;margin-left:auto;margin-right:auto}\n#tecSen button{height:52px;border-radius:12px;border:1.5px solid #d9e0d4;background:#fff;font-size:24px;font-weight:700;color:#1f3d1c;cursor:pointer;-webkit-user-select:none;user-select:none;touch-action:manipulation}\n#tecSen button.pr{filter:brightness(.88)}\n#tecSen .tnCin{background:#eceff1;font-size:16px}\n#tecSen .tnB button{font-size:15px;font-weight:800;height:48px;white-space:nowrap;padding:0 4px}\n#tecSen .tnCan{background:#c62828;border-color:#c62828;color:#fff}\n#tecSen .tnVol{background:#eceff1;color:#455a64}\n#tecSen .tnVol:disabled{opacity:.45}\n#tecSen .tnOk{background:#2e7d32;border-color:#2e7d32;color:#fff}\n.tnOn #corpo{padding-bottom:calc(var(--tnH,330px) + 20px)!important}\nhtml.tnOn .modal{align-items:flex-start}\nhtml.tnOn .modal .caixa{max-height:calc(100dvh - var(--tnH,330px) - 24px)!important}";document.head.appendChild(st)})();
+// teclado numérico próprio no celular (padrão do sistema de tratos): números, Limpar, ⌫, Cancelar, Voltar e OK
+(function(){ if (!(matchMedia('(any-pointer:coarse)').matches || navigator.maxTouchPoints > 0 || 'ontouchstart' in window)) return;
+  const tk = document.createElement('div'); tk.id = 'tecNum'; tk.innerHTML = `<div style="position:relative"><div class="tnTit" style="padding-right:56px"></div><button type="button" data-k="abc" class="tnAbc" title="Digitar letras" style="position:absolute;right:2px;top:-4px;min-height:26px;height:26px;padding:0 9px;border-radius:7px;border:1.5px solid #9aa394;background:#fff;color:#455a64;font-size:11px;font-weight:800;line-height:1">ABC</button></div><div class="tnG">
+    ${[1,2,3,4,5,6,7,8,9].map(n => `<button type="button" data-k="${n}">${n}</button>`).join('')}
+    <button type="button" class="tnCin" data-k="limpar">Limpar</button><button type="button" data-k="0">0</button><button type="button" class="tnCin" data-k="bs">⌫</button></div>
+    <div class="tnL"><div class="kp pL"><div class="kr">${["Q", "W", "E", "R", "T", "Y", "U", "I", "O", "P"].map(l => `<button type="button" data-k="L:${l.replace(/"/g, '&quot;')}"${l === 'C' ? ' data-lp="Ç"' : ''}>${l}</button>`).join('')}</div><div class="kr r2">${["A", "S", "D", "F", "G", "H", "J", "K", "L"].map(l => `<button type="button" data-k="L:${l.replace(/"/g, '&quot;')}"${l === 'C' ? ' data-lp="Ç"' : ''}>${l}</button>`).join('')}</div><div class="kr"><button type="button" class="kc kw" data-k="pgA" title="Acentos e Ç">⇧</button>${["Z", "X", "C", "V", "B", "N", "M"].map(l => `<button type="button" data-k="L:${l.replace(/"/g, '&quot;')}"${l === 'C' ? ' data-lp="Ç"' : ''}>${l}</button>`).join('')}<button type="button" class="kc kw" data-k="bs">⌫</button></div><div class="kr"><button type="button" class="kc kx" data-k="n123">123</button><button type="button" class="ksp" data-k="L: ">espaço</button><button type="button" class="kc kx" data-k="ok">↵</button></div></div><div class="kp pA"><div class="kr">${["Á", "À", "Â", "Ã", "É", "Ê", "Í", "Ó", "Ô", "Õ"].map(l => `<button type="button" data-k="L:${l.replace(/"/g, '&quot;')}"${l === 'C' ? ' data-lp="Ç"' : ''}>${l}</button>`).join('')}</div><div class="kr r2">${["Ú", "Ü", "Ç", "%", "*", "+", "=", "#", "_"].map(l => `<button type="button" data-k="L:${l.replace(/"/g, '&quot;')}"${l === 'C' ? ' data-lp="Ç"' : ''}>${l}</button>`).join('')}</div><div class="kr"><button type="button" class="kc kw on" data-k="pgL">⇧</button>${["[", "]", "{", "}", "<", ">", "|"].map(l => `<button type="button" data-k="L:${l.replace(/"/g, '&quot;')}"${l === 'C' ? ' data-lp="Ç"' : ''}>${l}</button>`).join('')}<button type="button" class="kc kw" data-k="bs">⌫</button></div><div class="kr"><button type="button" class="kc kx" data-k="n123">123</button><button type="button" class="ksp" data-k="L: ">espaço</button><button type="button" class="kc kx" data-k="ok">↵</button></div></div><div class="kp pS"><div class="kr">${["1", "2", "3", "4", "5", "6", "7", "8", "9", "0"].map(l => `<button type="button" data-k="L:${l.replace(/"/g, '&quot;')}"${l === 'C' ? ' data-lp="Ç"' : ''}>${l}</button>`).join('')}</div><div class="kr">${["-", "/", ":", ";", "(", ")", "$", "&", "@", "\""].map(l => `<button type="button" data-k="L:${l.replace(/"/g, '&quot;')}"${l === 'C' ? ' data-lp="Ç"' : ''}>${l}</button>`).join('')}</div><div class="kr r3s"><button type="button" class="kc kw" data-k="pgA">#+=</button>${[".", ",", "?", "!", "'"].map(l => `<button type="button" data-k="L:${l.replace(/"/g, '&quot;')}"${l === 'C' ? ' data-lp="Ç"' : ''}>${l}</button>`).join('')}<button type="button" class="kc kw" data-k="bs">⌫</button></div><div class="kr"><button type="button" class="kc kx" data-k="pgL">ABC</button><button type="button" class="ksp" data-k="L: ">espaço</button><button type="button" class="kc kx" data-k="ok">↵</button></div></div></div>
+    <div class="tnB"><button type="button" class="tnCan" data-k="cancelar">✕ Cancelar</button><button type="button" class="tnVol" data-k="voltar">↰ Voltar</button><button type="button" class="tnOk" data-k="ok">✓ OK</button></div>`;
+  document.body.appendChild(tk);
+  let alvo = null, orig = '';
+  const eNum0 = el => el instanceof HTMLInputElement && !el.readOnly && !el.disabled && el.dataset.tnAbc !== '1' && (el.type === 'number' || /numeric|decimal/.test(el.dataset.tnModo || el.inputMode || el.getAttribute('inputmode') || ''));
+  /* campo de letras (pesquisa, nomes, observação): usa o teclado do próprio aparelho; o teclado do sistema fica só para números */
+  const eTxt = el => false && ((el instanceof HTMLInputElement && ['text', 'search', ''].includes((el.getAttribute('type') || '').toLowerCase())) || el instanceof HTMLTextAreaElement) && !el.readOnly && !el.disabled && el.dataset.tnDev !== '1' && !el.closest('#tecNum') && !/^(email|url|tel)$/.test(el.dataset.tnModo || el.getAttribute('inputmode') || '');
+  const eNum = el => !!el && (eNum0(el) || eTxt(el));
+  // título do teclado: nome do campo e, nos campos de texto (pesquisa), o que está sendo digitado
+  const tnTitulo = () => { const t = tk.querySelector('.tnTit'); if (!t || !alvo) return; const v = alvo.value || '', r = rotulo(alvo) || 'Digite o valor'; t.innerHTML = esc(r) + (v && !eNum0(alvo) ? ': <span style="color:#1565c0">' + esc(v) + '</span>' : ''); };
+  document.addEventListener('input', e => { if (alvo && e.target === alvo) tnTitulo(); }, true);
+  // sem teclado do aparelho: guarda o modo original e usa inputmode="none"
+  const prep = el => { if (el.dataset.tnModo !== undefined) return; el.dataset.tnModo = el.getAttribute('inputmode') || (el.type === 'number' ? 'decimal' : ''); el.setAttribute('inputmode', 'none'); el.setAttribute('virtualkeyboardpolicy', 'manual'); };
+  document.addEventListener('touchstart', e => { const el = e.target; if (eNum(el)) prep(el); }, {capture:true, passive:true});
+  // prepara já ao aparecer na tela (assim o "Próximo" do teclado do aparelho também abre o teclado próprio, em celular e tablet)
+  const prepTodos = () => document.querySelectorAll('input:not([data-tn-modo]),textarea:not([data-tn-modo])').forEach(el => { if (eNum(el)) prep(el); });
+  new MutationObserver(prepTodos).observe(document.documentElement, {childList:true, subtree:true}); prepTodos();
+  const rotulo = el => { const pv = el.previousElementSibling; if (pv && pv.tagName === 'LABEL') return pv.textContent.trim(); if (el.id) { const lf = document.querySelector('label[for="' + el.id + '"]'); if (lf) return lf.textContent.trim(); } const c = el.closest('.fc, .bfC2, .bfC, label, td, .campo') || el.parentElement; let l = c?.querySelector?.('label') || el.previousElementSibling;
+    if (!l || l.tagName !== 'LABEL') { let e = el.closest('.lxW') || el; l = e.previousElementSibling; }
+    let t = l && l.tagName === 'LABEL' ? [...l.childNodes].filter(n => n.nodeType === 3 || !n.classList?.contains('bmodo')).map(n => n.textContent).join('') : '';
+    t = t.replace(/\*/g, '').trim(); if (!t || /^buscar/i.test(t)) t = (el.placeholder || el.title || t).replace(/^digite (o|a)\s*/i, '');
+    return t.trim(); };
+  const ajustaTecla = () => { const lb = tk.querySelector('.tnG .tnCin'); /* botão Limpar/vírgula (o primeiro cinza); não procurar pelo data-k, que muda */ const d = alvo && (alvo.type === 'number' ? /\.|any/.test(alvo.getAttribute('step') || '') : alvo.dataset.tnModo === 'decimal');
+    lb.dataset.k = d ? 'virg' : 'limpar'; lb.textContent = d ? ',' : 'Limpar';
+    tk.querySelector('.tnAbc').style.display = alvo && alvo.type !== 'number' ? '' : 'none'; }; // ABC só em campo que aceita letra (ex.: brinco)
+  const campos = () => [...document.querySelectorAll('input')].filter(x => eNum(x) && x.offsetParent);
+  // se o teclado do aparelho ainda estiver aberto (veio de um campo de texto), fecha ele
+  const tiraTecladoAparelho = el => { try { navigator.virtualKeyboard?.hide(); } catch(e) {}
+    const vv = window.visualViewport; if (!el._tnRef && vv && vv.height < innerHeight * 0.8) { el._tnRef = 1; el.blur(); setTimeout(() => { el.focus({preventScroll:true}); setTimeout(() => { el._tnRef = 0; }, 400); }, 40); } };
+  let ultToque = null, ultToqueT = 0; document.addEventListener('pointerdown', e => { ultToque = e.target; ultToqueT = Date.now(); }, true);
+  const abre = el => { prep(el); tiraTecladoAparelho(el); const ehTx = !eNum0(el); if (alvo !== el) { tk.classList.toggle('tnLet', ehTx); tk.dataset.pg = 'L'; tk.querySelector('.tnAbc').textContent = ehTx ? '123' : 'ABC'; } alvo = el; orig = el.value;
+    // aberto sem tocar no campo (ex.: foco automático): cursor no fim; tocando no campo, fica onde tocou
+    if (!(ultToque === el && Date.now() - ultToqueT < 1000)) try { const n = (el.value || '').length; el.setSelectionRange && el.setSelectionRange(n, n); } catch(e) {} tnTitulo();
+    ajustaTecla(); const cs = campos(), k = cs.indexOf(el); tk.querySelector('.tnVol').disabled = k <= 0;
+    tk.classList.add('on'); document.documentElement.classList.add('tnOn'); document.documentElement.style.setProperty('--tnH', tk.offsetHeight + 'px');
+    setTimeout(() => { const r = el.getBoundingClientRect(), lim = innerHeight - tk.offsetHeight - 12; if (r.bottom > lim) { const sc = el.closest('.modal .caixa, .caixa') || null; if (sc && sc.scrollHeight > sc.clientHeight) sc.scrollTop += r.bottom - lim + 16; else window.scrollBy(0, r.bottom - lim + 16); } }, 60); };
+  const fecha = (blur = true) => { const el = alvo; alvo = null; tk.classList.remove('on'); document.documentElement.classList.remove('tnOn'); if (el && blur) el.blur(); };
+  window.tnFechar = () => { if (alvo) fecha(); };
+  document.addEventListener('focusin', e => { const el = e.target; if (eNum(el)) abre(el); else if (alvo && !tk.contains(el)) fecha(false); });
+  document.addEventListener('focusout', () => setTimeout(() => { if (alvo && document.activeElement !== alvo && !eNum(document.activeElement)) fecha(false); }, 120));
+  const muda = v => { const el = alvo; if (!el) return; el.value = v; el.dispatchEvent(new Event('input', {bubbles:true})); };
+  // edita onde está o cursor: toque no meio do número para apagar ou trocar só aquele dígito
+  const cur = el => { try { const a = el.selectionStart, b = el.selectionEnd; if (a != null) return [a, b]; } catch(e) {} const n = (el.value || '').length; return [n, n]; };
+  const poe = (el, v, c) => { muda(v); try { if (el.value === v && el.setSelectionRange) el.setSelectionRange(c, c); } catch(e) {} };
+  const tecla = k => { const el = alvo; if (!el) return; const v = el.value || '';
+    if (el._subst) { el._subst = false; if (/^\d$/.test(k)) return muda(k); } // valor sugerido (sequencial): o primeiro número digitado troca o valor
+    if (/^\d$/.test(k)) { const [a, b] = cur(el); poe(el, v.slice(0, a) + k + v.slice(b), a + 1); }
+    else if (k === 'virg') { const sep = el.type === 'number' ? '.' : ','; if (!/[.,]/.test(v)) { if (!v) muda('0' + sep); else { const [a, b] = cur(el); poe(el, v.slice(0, a) + sep + v.slice(b), a + 1); } } }
+    else if (k === 'bs') { const [a, b] = cur(el); if (a !== b) poe(el, v.slice(0, a) + v.slice(b), a); else if (a > 0) poe(el, v.slice(0, a - 1) + v.slice(a), a - 1); }
+    else if (k === 'limpar') muda('');
+    else if (k === 'pgA') tk.dataset.pg = tk.dataset.pg === 'A' ? 'L' : 'A';
+    else if (k === 'pgL') tk.dataset.pg = 'L';
+    else if (k === 'n123') { if (eNum0(el)) { tk.classList.remove('tnLet'); tk.querySelector('.tnAbc').textContent = 'ABC'; document.documentElement.style.setProperty('--tnH', tk.offsetHeight + 'px'); } else tk.dataset.pg = 'S'; }
+    else if (k === 'abc') { const l = tk.classList.toggle('tnLet'); if (l) tk.dataset.pg = 'L'; tk.querySelector('.tnAbc').textContent = l ? '123' : 'ABC'; document.documentElement.style.setProperty('--tnH', tk.offsetHeight + 'px'); } // letras no próprio teclado do sistema
+    else if (k.startsWith('L:')) { const ch = k.slice(2); if (el._subst) { el._subst = false; return muda(ch); } const [a, b] = cur(el); poe(el, v.slice(0, a) + ch + v.slice(b), a + 1); }
+    else if (k === 'cancelar') { muda(orig); if (typeof sugFechar === 'function') sugFechar(); fecha(); }
+    else if (k === 'voltar') { const cs = campos(), i = cs.indexOf(el); if (i > 0) { el.dispatchEvent(new Event('change', {bubbles:true})); cs[i - 1].focus(); } }
+    else if (k === 'ok') { if (typeof SUG !== 'undefined') { clearTimeout(SUG.tm); sugFechar(); } el.dispatchEvent(new Event('change', {bubbles:true})); if (!(el instanceof HTMLTextAreaElement)) el.dispatchEvent(new KeyboardEvent('keydown', {key:'Enter', bubbles:true, cancelable:true})); if (typeof SUG !== 'undefined') { clearTimeout(SUG.tm); sugFechar(); } fecha(); } };
+  // um toque = uma tecla: ignora o mesmo toque chegando duas vezes (toque + clique do aparelho, ou o mesmo toque repetido em menos de 35 ms)
+  let tT = 0, tK = '', tKt = 0; const uma = k => { const ag = Date.now(); if (k === tK && ag - tKt < 35) return; tK = k; tKt = ag; tecla(k); };
+  let lpT = null;
+  tk.addEventListener('touchstart', e => { const b = e.target.closest('button[data-k]'); if (!b || b.disabled) return; e.preventDefault(); tT = Date.now(); b.classList.add('pr'); uma(b.dataset.k); clearTimeout(lpT); if (b.dataset.lp) lpT = setTimeout(() => { tecla('bs'); tecla('L:' + b.dataset.lp); }, 450); }, {passive:false}); // segurar o C: vira Ç (como no iPhone)
+  tk.addEventListener('touchend', e => { clearTimeout(lpT); tk.querySelectorAll('.pr').forEach(b => b.classList.remove('pr')); });
+  tk.addEventListener('mousedown', e => { e.preventDefault(); if (Date.now() - tT < 800) return; const b = e.target.closest('button[data-k]'); if (b && !b.disabled) uma(b.dataset.k); });
+  // toque fora do teclado e fora de um campo numérico fecha
+  // escolher um resultado da busca (sugestão de brinco) fecha o teclado
+  document.addEventListener('pointerdown', e => { if (alvo && e.target.closest?.('.sugBox .sugIt[data-i]')) setTimeout(() => fecha(), 250); }, true);
+  document.addEventListener('pointerdown', e => { if (alvo && !tk.contains(e.target) && !eNum(e.target)) setTimeout(() => { if (alvo && document.activeElement !== alvo) fecha(false); }, 150); }, true);
+})();
+/* calendário próprio do sistema (não usa o do iPhone/Android): data única fecha ao tocar no dia; período: escolheu o início, já abre o fim (fim vazio ou menor passa a ser igual ao início; maior mantém) e ao escolher o fim fecha */
+(function(){
+  const MES = ['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
+  const MESC = ['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
+  const PAR = [[/dmin$/, 'dmax'], [/d1$/, 'd2'], [/ini$/, 'fim'], [/_de$/, '_ate'], [/_i$/, '_f']];
+  const PARi = [[/dmax$/, 'dmin'], [/d2$/, 'd1'], [/fim$/, 'ini'], [/_ate$/, '_de'], [/_f$/, '_i']];
+  const irmaos = el => { const w = el.closest('.dataBR'), p = (w || el).parentElement; if (!p) return []; return [...p.children].map(c => c.matches('input[type=date]') ? c : c.querySelector?.(':scope > input[type=date]')).filter(Boolean); };
+  const par = (el, L) => { if (el.id) for (const [re, sub] of L) if (re.test(el.id)) { const b = document.getElementById(el.id.replace(re, sub)); if (b && b.type === 'date') return b; } return null; };
+  const fimDe = el => { const b = par(el, PAR); if (b) return b; if (par(el, PARi)) return null; const ds = irmaos(el); return ds.length === 2 && ds[0] === el ? ds[1] : null; };
+  const iniDe = el => { const b = par(el, PARi); if (b) return b; if (par(el, PAR)) return null; const ds = irmaos(el); return ds.length === 2 && ds[1] === el ? ds[0] : null; };
+  const iso = (a, m, d) => a + '-' + String(m + 1).padStart(2, '0') + '-' + String(d).padStart(2, '0');
+  const hoje = () => { const d = new Date(); return iso(d.getFullYear(), d.getMonth(), d.getDate()); };
+  const poe = (i, v) => { if (i.value === v) return; i.value = v; i._up && i._up(); i.dispatchEvent(new Event('input', {bubbles:true})); i.dispatchEvent(new Event('change', {bubbles:true})); };
+  const css = document.createElement('style'); css.textContent = `
+.dataBR input[type=date]{pointer-events:none!important}
+#calFJK{position:fixed;inset:0;z-index:100000;background:rgba(0,0,0,.18);touch-action:none}
+#calFJK .cK{position:fixed;width:min(340px,94vw);background:#fff;border-radius:22px;box-shadow:0 10px 40px rgba(0,0,0,.28);padding:14px 14px 12px;box-sizing:border-box;font-family:inherit;color:#1f2a1a;user-select:none;-webkit-user-select:none}
+#calFJK .cDig input{width:100%;box-sizing:border-box;height:40px;border:1.5px solid #d9e2d5;border-radius:12px;padding:0 12px;font-size:16px;text-align:center;margin:0 0 6px;background:#f7faf5}
+#calFJK .cDig input.ruim{border-color:#c0392b}
+#calFJK .cT{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
+#calFJK .cTit{font-size:18px;font-weight:700;padding:6px 4px;background:none;border:0;color:#1f2a1a;display:flex;align-items:center;gap:6px;text-transform:none}
+#calFJK .cTit b{color:#2e6b2a;font-size:20px;line-height:1;display:inline-block;transition:transform .15s}
+#calFJK .cTit.ab b{transform:rotate(90deg)} #calFJK .cTit.ab{color:#2e6b2a}
+#calFJK .cNav{display:flex;gap:4px} #calFJK .cNav button{width:42px;height:38px;border:0;background:none;font-size:26px;color:#2e6b2a;font-weight:700;line-height:1}
+#calFJK .cRot{font-size:12px;font-weight:700;color:#5d6b58;text-align:center;margin:0 0 6px;text-transform:uppercase}
+#calFJK .cG{display:grid;grid-template-columns:repeat(7,1fr);row-gap:2px;text-align:center}
+#calFJK .cG span{font-size:11.5px;font-weight:700;color:#8a948a;padding:4px 0;text-transform:uppercase}
+#calFJK .cG button{height:40px;border:0;background:none;font-size:17px;color:#1f2a1a;border-radius:50%;width:40px;margin:0 auto;padding:0;text-transform:none}
+#calFJK .cG button.hj{color:#2e6b2a;font-weight:800}
+#calFJK .cG button.fx{background:#e6f0e2;border-radius:0;width:100%}
+#calFJK .cG button.ini{background:#cfe3c8;border-radius:50%;width:40px}
+#calFJK .cG button.sel{background:#2e6b2a;color:#fff;font-weight:700}
+#calFJK .cG button:disabled{color:#c9cfc9}
+#calFJK .cM{display:none} #calFJK .cK.mm .cM{display:block} #calFJK .cK.mm .cG,#calFJK .cK.mm .cNav{display:none}
+#calFJK .cAn{display:flex;align-items:center;justify-content:space-between;margin:4px 0 10px}
+#calFJK .cAn button{width:48px;height:40px;border:0;background:#eef3eb;border-radius:12px;font-size:22px;color:#2e6b2a;font-weight:700}
+#calFJK .cAn b{font-size:22px}
+#calFJK .cMs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+#calFJK .cMs button{height:46px;border:1px solid #d9e2d5;background:#fff;border-radius:12px;font-size:16px;text-transform:capitalize;color:#1f2a1a}
+#calFJK .cMs button.sel{background:#2e6b2a;color:#fff;border-color:#2e6b2a;font-weight:700}
+#calFJK .cB{display:flex;justify-content:space-between;align-items:center;margin-top:10px;gap:8px}
+#calFJK .cB button{height:44px;border-radius:22px;font-size:15px;font-weight:700;padding:0 18px}
+#calFJK .cLp{background:#fff;border:1.5px solid #d9e2d5;color:#c0392b}
+#calFJK .cHj{background:#fff;border:1.5px solid #d9e2d5;color:#2e6b2a}
+#calFJK .cOk{background:#2e6b2a;border:0;color:#fff;width:54px;padding:0!important;font-size:22px!important}`;
+  document.head.appendChild(css);
+  let ov = null;
+  const fecha = () => { if (ov) { ov.remove(); ov = null; } };
+  function abre(el) {
+    fecha(); if (el.disabled || el.readOnly) return;
+    const ini = iniDe(el), fim = fimDe(el), lim0 = [el.min || '', el.max || ''];
+    const minV = [lim0[0], ini && ini.value || ''].filter(Boolean).sort().pop() || '';
+    const maxV = lim0[1];
+    let v = el.value || '', base = v || (ini && ini.value) || hoje(), A = +base.slice(0, 4), M = +base.slice(5, 7) - 1, modo = 'd';
+    ov = document.createElement('div'); ov.id = 'calFJK';
+    ov.innerHTML = '<div class="cK"><div class="cRot"></div><div class="cDig"><input type="text" inputmode="numeric" placeholder="Digitar a data: dd/mm/aaaa" maxlength="10" autocomplete="off"></div><div class="cT"><button type="button" class="cTit"></button><div class="cNav"><button type="button" data-n="-1">‹</button><button type="button" data-n="1">›</button></div></div><div class="cG"></div><div class="cM"><div class="cAn"><button type="button" data-a="-1">‹</button><b></b><button type="button" data-a="1">›</button></div><div class="cMs"></div></div><div class="cB"><button type="button" class="cLp">Limpar</button><button type="button" class="cHj">Hoje</button><button type="button" class="cOk">✓</button></div></div>';
+    document.body.appendChild(ov);
+    const K = ov.querySelector('.cK'), G = ov.querySelector('.cG'), T = ov.querySelector('.cTit'), Ms = ov.querySelector('.cMs');
+    const rot = ov.querySelector('.cRot'); rot.textContent = ini ? 'Data final' : fim ? 'Data inicial' : ''; if (!rot.textContent) rot.style.display = 'none';
+    const ok = d => !(minV && d < minV) && !(maxV && d > maxV);
+    function desenha() {
+      K.classList.toggle('mm', modo === 'm'); T.classList.toggle('ab', modo === 'm');
+      T.innerHTML = MES[M] + ' de ' + A + ' <b>›</b>';
+      if (modo === 'm') { ov.querySelector('.cAn b').textContent = A; Ms.innerHTML = MESC.map((n, k) => '<button type="button" data-m="' + k + '"' + (k === M ? ' class="sel"' : '') + '>' + n + '</button>').join(''); return; }
+      const p = new Date(A, M, 1).getDay(), n = new Date(A, M + 1, 0).getDate(), h = hoje(), iv = ini && ini.value;
+      let o = ['dom.','seg.','ter.','qua.','qui.','sex.','sáb.'].map(x => '<span>' + x + '</span>').join('');
+      for (let k = 0; k < p; k++) o += '<i></i>';
+      for (let d = 1; d <= n; d++) { const x = iso(A, M, d), c = [];
+        if (x === v) c.push('sel'); else if (iv && v && x > iv && x < v) c.push('fx'); else if (iv && x === iv) c.push('ini');
+        if (x === h) c.push('hj');
+        o += '<button type="button" data-d="' + x + '" class="' + c.join(' ') + '"' + (ok(x) ? '' : ' disabled') + '>' + d + '</button>'; }
+      G.innerHTML = o; }
+    function posiciona() { const r = (el.closest('.dataBR') || el).getBoundingClientRect(), kh = K.offsetHeight, kw = K.offsetWidth, H = innerHeight, W = innerWidth;
+      let top = r.bottom + 6; if (top + kh > H - 8) top = r.top - kh - 6; if (top < 8) top = Math.max(8, (H - kh) / 2);
+      let left = W < 700 ? (W - kw) / 2 : Math.min(Math.max(8, r.left), W - kw - 8); K.style.top = top + 'px'; K.style.left = left + 'px'; }
+    function escolhe(x) {
+      v = x; poe(el, x);
+      if (fim) { const h = hoje(); if (!fim.value) poe(fim, h >= x && !(fim.max && h > fim.max) ? h : x); else if (fim.value < x) poe(fim, x); fecha(); setTimeout(() => abre(fim), 120); return; }
+      fecha(); }
+    ov.addEventListener('click', e => {
+      const t = e.target.closest('button'); if (!t) { if (!e.target.closest('.cK')) fecha(); return; }
+      e.preventDefault();
+      if (t.dataset.d) return escolhe(t.dataset.d);
+      if (t.dataset.n) { M += +t.dataset.n; if (M < 0) { M = 11; A--; } if (M > 11) { M = 0; A++; } return desenha(); }
+      if (t.dataset.a) { A += +t.dataset.a; return desenha(); }
+      if (t.dataset.m) { M = +t.dataset.m; modo = 'd'; return desenha(); }
+      if (t.classList.contains('cTit')) { modo = modo === 'm' ? 'd' : 'm'; desenha(); return posiciona(); }
+      if (t.classList.contains('cLp')) { poe(el, ''); if (fim && fim.value) { /* limpar o início não mexe no fim */ } return fecha(); }
+      if (t.classList.contains('cHj')) { const h = hoje(); if (!ok(h)) { A = +h.slice(0, 4); M = +h.slice(5, 7) - 1; modo = 'd'; return desenha(); } return escolhe(h); }
+      if (t.classList.contains('cOk')) { if (!confDig()) fecha(); return; }
+    });
+    // digitar: dd/mm/aaaa (as barras entram sozinhas); data completa e válida já vai para o calendário
+    const D = ov.querySelector('.cDig input'); if (v) D.value = v.split('-').reverse().join('/');
+    let digV = null;
+    D.addEventListener('focus', () => { K.style.top = '8px'; });
+    D.addEventListener('input', () => { const n = D.value.replace(/\D/g, '').slice(0, 8); const f = n.length > 4 ? n.slice(0, 2) + '/' + n.slice(2, 4) + '/' + n.slice(4) : n.length > 2 ? n.slice(0, 2) + '/' + n.slice(2) : n; if (f !== D.value) D.value = f;
+      digV = null; D.classList.remove('ruim'); if (n.length < 8) return;
+      const d = +n.slice(0, 2), m = +n.slice(2, 4), a = +n.slice(4), dt = new Date(a, m - 1, d);
+      if (a < 1900 || dt.getFullYear() !== a || dt.getMonth() !== m - 1 || dt.getDate() !== d || !ok(iso(a, m - 1, d))) { D.classList.add('ruim'); return; }
+      digV = iso(a, m - 1, d); v = digV; A = a; M = m - 1; modo = 'd'; desenha(); });
+    const confDig = () => { if (digV && digV !== el.value) { const x = digV; digV = null; escolhe(x); return true; } return false; };
+    D.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); if (!confDig()) fecha(); } });
+    D.addEventListener('change', () => { if (digV) setTimeout(confDig, 50); });
+    ov.addEventListener('touchmove', e => { if (!e.target.closest('.cDig')) e.preventDefault(); }, {passive:false});
+    desenha(); posiciona();
+  }
+  // tocar em qualquer campo de data abre o calendário do sistema
+  document.addEventListener('click', e => { const w = e.target.closest?.('.dataBR'); if (!w) return; const i = w.querySelector('input[type=date]'); if (!i) return; e.preventDefault(); e.stopPropagation(); try { i.blur(); } catch(_) {} abre(i); }, true);
+  document.addEventListener('focusin', e => { const i = e.target; if (i instanceof HTMLInputElement && i.type === 'date' && i.closest('.dataBR')) { try { i.blur(); } catch(_) {} } }, true);
+  document.addEventListener('keydown', e => { if (ov && e.key === 'Escape') fecha(); });
+  window.calFJK = abre;
+})();
+</script>
+
+<style id="fjkTecPadrao">/* teclado numérico no padrão FJK (igual Funcionários / Gestão FJK / Tratos) */
+html body #tecNum:not(.tnLet){max-width:420px;background:#f3f4f5;border-top:3px solid #9fb81c;border-radius:16px 16px 0 0;padding:6px 8px calc(8px + env(safe-area-inset-bottom,0px))}
+html body #tecNum:not(.tnLet) .tnTit{font-weight:700;font-size:.92rem;color:#11253d;margin:0 6px 4px}
+html body #tecNum .tnG{gap:5px}html body #tecNum .tnB{grid-template-columns:1fr 1fr 1.4fr;gap:5px;margin-top:5px}
+html body #tecNum .tnG button{height:auto;min-height:44px;padding:4px 0;font-size:21px;font-weight:600;border:1px solid #dde1e5;border-radius:9px;background:#fff;box-shadow:0 1px 0 #dde1e5;color:#11253d}
+html body #tecNum .tnG button.tnCin{background:#e6e9ec;font-size:.95rem}
+html body #tecNum .tnB button{height:auto;min-height:44px;border-radius:9px;font-size:.95rem;border:1px solid #dde1e5}
+html body #tecNum .tnB .tnVol{background:#e6e9ec;color:#11253d}html body #tecNum .tnB .tnCan{background:#c62828;border-color:#c62828;color:#fff}html body #tecNum .tnB .tnOk{background:#1f8f4e;border-color:#1f8f4e;color:#fff;font-size:1.1rem}
+</style>
+<script>window.FJK_SIS='abastecimentos';window.FJK_SENHA_PADRAO='2020';window.FJK_SENHAS=['gestao','alterar'];</script>
+<script>/* ===== FJK · ACESSO POR APARELHO, USUÁRIOS E SENHAS (cadastro único do menu Gestão FJK) =====
+   Só entra o aparelho cadastrado e liberado para este sistema; quem só pediu liberação não vê nada; aparelho excluído perde o acesso.
+   Senhas da Gestão e de alteração ficam na nuvem (valem em todos os aparelhos). */
+(function(){
+  const SIS=window.FJK_SIS,PAD=window.FJK_SENHA_PADRAO||'2020',API='https://script.google.com/macros/s/AKfycbxRJfliSlOA0fprXDY4nF7SBQ0o-wAGxtxYoImIgwz-wQf5sNLhaRA1Vax2OKo7L9dnlg/exec';
+  const NOME_SIS={parcerias:'Parcerias',abastecimentos:'Abastecimentos'}[SIS]||SIS;
+  const ler=(k,p)=>{try{const v=localStorage.getItem(k);return v==null?p:JSON.parse(v)}catch(e){return p}},gravar=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+  const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8),agora=()=>new Date().toISOString();
+  const CK='fjkAcessoCache';let disp=ler('fjkMenuDisp',null),cache=ler(CK,null),liberado=false;
+  const css=document.createElement('style');css.textContent=`
+  #fjkAc{position:fixed;inset:0;z-index:2147483000;background:#eef1f3;display:flex;align-items:center;justify-content:center;padding:18px}
+  #fjkAc .fjkCx,.fjkJan .fjkCx{background:#fff;border-radius:16px;max-width:430px;width:100%;padding:16px;box-shadow:0 10px 30px rgba(0,0,0,.18);border-top:5px solid #9fb81c;box-sizing:border-box}
+  #fjkAc h3,.fjkJan h3{margin:0 0 8px;color:#11253d;font-size:1rem}#fjkAc p,.fjkJan p{margin:0 0 12px;color:#4d5a64;font-size:.82rem;line-height:1.35}
+  #fjkAc .fjkRot{display:block;font-size:.68rem;font-weight:700;color:#5c6770;margin:8px 0 4px}#fjkAc input{width:100%;box-sizing:border-box;font-size:16px;padding:10px 12px;border:2px solid #dfe5ea;border-radius:10px}
+  #fjkAc .fjkCh{display:flex;gap:6px}#fjkAc .fjkCh button{flex:1;min-height:42px;border:2px solid #dfe5ea;background:#fff;border-radius:10px;font-weight:700;font-size:.78rem}#fjkAc .fjkCh button.sel{background:#2f6b2c;border-color:#2f6b2c;color:#fff}
+  #fjkAc .fjkBt,.fjkJan .fjkBt{display:flex;flex-direction:column;gap:8px;margin-top:12px}#fjkAc .fjkBt button,.fjkJan .fjkBt button{min-height:44px;border:0;border-radius:10px;font-weight:800;font-size:.85rem;cursor:pointer}
+  .fjkJan .fjkBt{flex-direction:row}.fjkJan .fjkBt button{flex:1}
+  #fjkAc .fjkVd,.fjkJan .fjkVd{background:#1f8f4e;color:#fff}#fjkAc .fjkAz{background:#1565c0;color:#fff}#fjkAc .fjkCz{background:#e9edf0;color:#11253d}.fjkJan .fjkVm{background:#c62828;color:#fff}#fjkAc .fjkMsg{color:#c62828;font-weight:700;font-size:.78rem;min-height:1em}
+  .fjkJan{position:fixed;inset:0;z-index:2147482000;background:rgba(17,37,61,.55);display:flex;align-items:center;justify-content:center;padding:18px}
+  /* teclado numérico padrão FJK (igual Funcionários / Gestão FJK) */
+  .fjkTecF{position:fixed;inset:0;z-index:2147482500;background:rgba(17,37,61,.35)}
+  .fjkTec{position:fixed;bottom:0;left:50%;transform:translateX(-50%);z-index:2147482600;width:100%;max-width:420px;box-sizing:border-box;background:#f3f4f5;border-top:3px solid #9fb81c;border-radius:16px 16px 0 0;padding:6px 8px calc(8px + env(safe-area-inset-bottom,0px));box-shadow:0 -4px 16px rgba(0,0,0,.18);user-select:none;-webkit-user-select:none}
+  .fjkTec .tecTopo{display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding:0 6px 4px;font-weight:700;font-size:.92rem;color:#11253d}
+  .fjkTec .tecTopo span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.fjkTec .tecTopo b{font-size:1.45rem;letter-spacing:.04em;white-space:nowrap}
+  .fjkTec .tecGrade{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}
+  .fjkTec button{min-height:44px;padding:4px 0;font-size:21px;font-weight:600;border:1px solid #dde1e5;border-radius:9px;background:#fff;box-shadow:0 1px 0 #dde1e5;color:#11253d;touch-action:manipulation;cursor:pointer}
+  .fjkTec button:active{background:#dfe4e7}.fjkTec button.tecSec{background:#e6e9ec;font-size:.95rem}
+  .fjkTec .tecAcoes{display:grid;grid-template-columns:1fr 1fr 1.4fr;gap:5px;margin-top:5px}
+  .fjkTec .tecOk{background:#1f8f4e;border-color:#1f8f4e;color:#fff;font-size:1.1rem}.fjkTec .tecCan{background:#c62828;border-color:#c62828;color:#fff;font-size:.95rem}
+  /* telas Usuários / Senhas */
+  .fjkUsu .fjkTop{display:flex;gap:6px;align-items:center;margin-bottom:8px;flex-wrap:wrap}.fjkUsu .fjkTop small{color:#5c6770;font-size:11px;flex:1}
+  .fjkUsu .fjkAtu{min-height:34px;border:1px solid #cfd8dc;border-radius:9px;background:#fff;font-weight:700;font-size:.75rem;padding:0 10px;cursor:pointer}
+  .fjkUsu .fjkTb{width:100%;overflow-x:auto}.fjkUsu table{width:100%;border-collapse:collapse;font-size:12px}
+  .fjkUsu th{font-size:9.5px;letter-spacing:0;color:#5c6770;font-weight:800;padding:7px 4px;border-bottom:2px solid #e3e8ec;text-align:left;white-space:nowrap;cursor:pointer;user-select:none}
+  .fjkUsu td{padding:6px 3px;border-bottom:1px solid #eef1f3;vertical-align:middle}.fjkUsu td.c,.fjkUsu th.c{text-align:center}.fjkUsu td.nw{white-space:nowrap}
+  .fjkUsu .st{display:inline-block;border-radius:20px;padding:2px 6px;font-size:9.5px;font-weight:800;white-space:nowrap}.fjkUsu .st.ok{background:#e3f4e6;color:#1f7a3a}.fjkUsu .st.pd{background:#fff3df;color:#9a5b00}
+  .fjkUsu .ac{min-height:30px;border:0;border-radius:8px;font-weight:800;font-size:10px;padding:0 7px;color:#fff;cursor:pointer;white-space:nowrap}.fjkUsu .ac.lib{background:#1f8f4e}.fjkUsu .ac.blq{background:#c62828}
+  .fjkUsu tr.eu td{background:#f4f9e6}.fjkUsu td small.tp{display:block;font-size:9.5px;color:#5c6770;margin-top:1px}.fjkUsu td b{font-weight:700;color:#11253d}
+  .fjkSen .lin{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid #eef1f3}.fjkSen .lin b{font-size:.85rem;color:#11253d}.fjkSen .lin small{display:block;color:#5c6770;font-size:.7rem;margin-top:2px}
+  .fjkSen .alt{min-height:38px;border:0;border-radius:9px;background:#1565c0;color:#fff;font-weight:800;font-size:.75rem;padding:0 12px;cursor:pointer;white-space:nowrap}`;
+  document.head.appendChild(css);
+  const travar=v=>{try{document.documentElement.style.overflow=v?'hidden':'';document.body.style.overflow=v?'hidden':''}catch(e){}};
+  /* teclado numérico (senha ou valor novo) */
+  function teclado(tit,senha,ok){let v='';const fu=document.createElement('div');fu.className='fjkTecF';const t=document.createElement('div');t.className='fjkTec';
+    t.innerHTML=`<div class="tecTopo"><span>${esc(tit)}</span><b class="sVal"></b></div><div class="tecGrade">${[1,2,3,4,5,6,7,8,9].map(n=>`<button type="button" data-s="${n}">${n}</button>`).join('')}<button type="button" class="tecSec" data-s="l">Limpar</button><button type="button" data-s="0">0</button><button type="button" class="tecSec" data-s="x">⌫</button></div><div class="tecAcoes"><button type="button" class="tecCan" data-s="c">✕ Cancelar</button><button type="button" class="tecSec" data-s="v">↰ Voltar</button><button type="button" class="tecOk" data-s="ok">✓ ${senha?'Entrar':'OK'}</button></div>`;
+    document.body.append(fu,t);travar(true);
+    const fim=r=>{fu.remove();t.remove();document.removeEventListener('keydown',kd,true);if(!document.querySelector('.fjkJan,#fjkAc'))travar(false);if(r!=null)ok(r)};
+    const mostrar=()=>t.querySelector('.sVal').textContent=senha?('●'.repeat(v.length)+'○'.repeat(Math.max(0,senha.length-v.length))):(v||'—');mostrar();
+    const msg=x=>t.querySelector('.tecTopo span').textContent=x;
+    const testa=()=>{if(!senha){if(v.length<4){msg('Mínimo de 4 números');return}fim(v);return}if(v===senha)fim(true);else{msg('Senha incorreta');v='';mostrar()}};
+    t.addEventListener('pointerdown',e=>e.preventDefault());
+    t.addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(!b)return;const s=b.dataset.s;
+      if(s==='c'||s==='v'){fim(null);return}if(s==='x')v=v.slice(0,-1);else if(s==='l')v='';else if(s==='ok'){testa();return}else if(v.length<8)v+=s;mostrar();if(senha&&v.length===senha.length)testa()});
+    fu.addEventListener('click',()=>fim(null));
+    const kd=e=>{if(/^\d$/.test(e.key)){e.preventDefault();e.stopPropagation();t.querySelector(`[data-s="${e.key}"]`).click()}else if(e.key==='Backspace'){e.preventDefault();t.querySelector('[data-s=x]').click()}else if(e.key==='Enter'){e.preventDefault();t.querySelector('[data-s=ok]').click()}else if(e.key==='Escape')fim(null)};
+    document.addEventListener('keydown',kd,true)}
+  function janela(html,montar){const j=document.createElement('div');j.className='fjkJan';j.innerHTML=`<div class="fjkCx">${html}</div>`;document.body.appendChild(j);travar(true);
+    const fechar=()=>{j.remove();if(!document.querySelector('.fjkJan,#fjkAc,.fjkTec'))travar(false)};if(montar)montar(j,fechar);return fechar}
+  function confirmar(tit,txt,rot,cor,fn){janela(`<h3>${esc(tit)}</h3><p>${txt}</p><div class="fjkBt"><button type="button" class="fjkVm" data-x>✕ Cancelar</button><button type="button" class="${cor}" data-ok>${rot}</button></div>`,(j,f)=>{j.querySelector('[data-x]').onclick=f;j.querySelector('[data-ok]').onclick=()=>{f();fn()}})}
+  /* nuvem */
+  async function buscar(){try{const r=await (await fetch(API+'?acao=listar&t='+Date.now(),{cache:'no-store'})).json();if(!r||!r.ok)return null;
+      const c={aparelhos:{},perms:{},cfg:{},em:Date.now()};['aparelhos','perms','cfg'].forEach(t=>(r.dados[t]||[]).forEach(x=>{if(x&&x.id)c[t][x.id]=x}));cache=c;gravar(CK,c);return c}catch(e){return null}}
+  const JN=new Set(['id','alt','por','altK']);
+  function carimbar(old,r){const ch=o=>{const x={};if(o)Object.keys(o).forEach(k=>{if(!JN.has(k))x[k]=JSON.stringify(o[k])});return x};const A=ch(old),N=ch(r),K=Object.assign({},old&&old.altK?old.altK:{});
+    if(old&&!old.altK)Object.keys(A).forEach(k=>K[k]=String(old.alt||''));new Set([...Object.keys(A),...Object.keys(N)]).forEach(k=>{if(A[k]!==N[k])K[k]=String(r.alt)});r.altK=K;return r}
+  async function gravarNuvem(tab,r){r=Object.assign({},r,{alt:agora()});carimbar(cache&&cache[tab]&&cache[tab][r.id],r);
+    try{const j=await (await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({acao:'lote',ops:[{tab,dados:r}]})})).json();if(!(j&&j.ok))return false;
+      if(cache){(cache[tab]=cache[tab]||{})[r.id]=r;gravar(CK,cache)}return true}catch(e){return false}}
+  /* bloqueio */
+  const situacao=c=>{if(!disp)return 'semId';if(!c)return 'sem';const ap=(c.aparelhos||{})[disp.id];if(ap&&ap.del)return 'excl';const p=(c.perms||{})['perm-'+disp.id];return p&&!p.del&&(p.sis||[]).includes(SIS)?'ok':'pend'};
+  function tela(html,montar){let o=document.getElementById('fjkAc');if(!o){o=document.createElement('div');o.id='fjkAc';(document.body||document.documentElement).appendChild(o)}o.innerHTML=`<div class="fjkCx">${html}</div>`;if(montar)montar(o);travar(true)}
+  function some(){const o=document.getElementById('fjkAc');if(o){o.remove();travar(false)}}
+  function identificar(sol){let tipo=disp&&disp.tipo||'',nome=disp&&disp.nome||'';
+    tela(`<h3>${sol?'Solicitar acesso de novo':'Identificação do aparelho'}</h3><p>${sol?'Confira o responsável e o tipo do aparelho e envie. O pedido aparece em Usuários, aguardando liberação.':'Primeiro acesso neste aparelho. Informe o responsável e o tipo do aparelho. Depois, o acesso precisa ser liberado em Usuários.'}</p>
+      <span class="fjkRot">Responsável</span><input id="fjkAcNome" autocomplete="off" value="${esc(nome)}" placeholder="Nome do responsável">
+      <span class="fjkRot">Tipo do aparelho</span><div class="fjkCh">${['Celular','Tablet','Computador'].map(t=>`<button type="button" data-t="${t}" class="${tipo===t?'sel':''}">${t}</button>`).join('')}</div>
+      <div class="fjkMsg" id="fjkAcMsg"></div><div class="fjkBt"><button type="button" class="fjkVd" id="fjkAcOk">${sol?'📨 Enviar solicitação':'✓ Salvar'}</button>${sol?'<button type="button" class="fjkCz" id="fjkAcVolta">↰ Voltar</button>':''}</div>`,o=>{
+      o.querySelectorAll('.fjkCh button').forEach(b=>b.onclick=()=>{tipo=b.dataset.t;o.querySelectorAll('.fjkCh button').forEach(x=>x.classList.toggle('sel',x===b))});
+      const v=o.querySelector('#fjkAcVolta');if(v)v.onclick=()=>espera();
+      o.querySelector('#fjkAcOk').onclick=async()=>{nome=o.querySelector('#fjkAcNome').value.trim().toLocaleUpperCase('pt-BR');const m=o.querySelector('#fjkAcMsg');
+        if(!nome){m.textContent='Informe o responsável.';return}if(!tipo){m.textContent='Escolha o tipo do aparelho.';return}
+        disp={id:disp?disp.id:uid(),nome,tipo};gravar('fjkMenuDisp',disp);
+        const old=cache&&cache.aparelhos&&cache.aparelhos[disp.id]||{};const a=Object.assign({},old,{id:disp.id,nome,tipo,ua:navigator.userAgent.slice(0,180),ultimo:agora(),del:false,pedido:agora()});if(!a.primeiro)a.primeiro=agora();
+        m.textContent='Enviando…';const ok=await gravarNuvem('aparelhos',a);if(!ok){m.textContent='Sem internet. Tente de novo quando tiver sinal.';return}await buscar();checar()}})}
+  function espera(){tela(`<h3>🔒 Aguardando liberação do acesso</h3><p>Este aparelho (${esc(disp.tipo||'')} · ${esc(disp.nome||'')}) ainda não foi liberado para o ${esc(NOME_SIS)}. Peça para liberar em Usuários (aqui na Gestão de um aparelho já liberado, ou no menu Gestão FJK › Configurações).</p>
+      <div class="fjkMsg" id="fjkAcMsg"></div><div class="fjkBt"><button type="button" class="fjkAz" id="fjkAcVer">⟳ Verificar de novo</button><button type="button" class="fjkCz" id="fjkAcSol">📨 Solicitar acesso de novo</button></div>`,o=>{
+      o.querySelector('#fjkAcVer').onclick=async()=>{o.querySelector('#fjkAcMsg').textContent='Verificando…';const c=await buscar();if(!c)o.querySelector('#fjkAcMsg').textContent='Sem internet.';else checar()};
+      o.querySelector('#fjkAcSol').onclick=()=>identificar(true)})}
+  function checar(){const s=situacao(cache);if(s==='ok'){liberado=true;some();return}liberado=false;
+    if(s==='excl'){disp=null;gravar('fjkMenuDisp',null);identificar(false);return}
+    if(s==='semId'){identificar(false);return}
+    if(s==='sem'){tela(`<h3>Conferindo o acesso…</h3><p>O primeiro acesso deste aparelho precisa de internet.</p><div class="fjkBt"><button type="button" class="fjkAz" id="fjkAcVer">⟳ Tentar de novo</button></div>`,o=>{o.querySelector('#fjkAcVer').onclick=async()=>{await buscar();checar()}});return}
+    espera()}
+  /* senhas */
+  const regSen=()=>(cache&&cache.cfg&&cache.cfg['senhas-'+SIS])||{};
+  const senha=t=>{const v=regSen()[t];return v&&/^\d{4,8}$/.test(v)?v:PAD};
+  function pedirSenha(t,tit,ok){teclado(tit,senha(t),()=>ok())}
+  /* tela Usuários */
+  let ORD={c:'nome',d:1};
+  function usuarios(el){const linhas=()=>{const c=cache||{aparelhos:{},perms:{}};
+      return Object.values(c.aparelhos||{}).filter(a=>a&&!a.del).map(a=>{const p=(c.perms||{})['perm-'+a.id];const lib=!!(p&&!p.del&&(p.sis||[]).includes(SIS));return {a,lib,nome:a.nome||'',tipo:a.tipo||'',ult:a.ultimo||a.pedido||a.primeiro||'',sit:lib?1:0}})};
+    const dt=s=>{if(!s)return '—';const d=new Date(s);if(isNaN(d))return '—';const z=n=>String(n).padStart(2,'0');return z(d.getDate())+'/'+z(d.getMonth()+1)+'/'+String(d.getFullYear()).slice(2)+'<br>'+z(d.getHours())+':'+z(d.getMinutes())};
+    const desenha=msg=>{const L=linhas().sort((x,y)=>{const a=x[ORD.c],b=y[ORD.c];return (a>b?1:a<b?-1:0)*ORD.d||x.nome.localeCompare(y.nome)});
+      const th=(c,t,cl)=>`<th class="${cl||''}" data-o="${c}">${t} ${ORD.c===c?(ORD.d>0?'▲':'▼'):'⇅'}</th>`;
+      el.innerHTML=`<div class="fjkUsu"><div class="fjkTop"><small>${msg||`Aparelhos cadastrados no Gestão FJK. Liberado = tem acesso ao ${esc(NOME_SIS)}. ${L.filter(x=>x.lib).length} liberado(s) · ${L.filter(x=>!x.lib).length} aguardando.`}</small><button type="button" class="fjkAtu" data-atu>⟳ Atualizar</button></div>
+        <div class="fjkTb"><table><thead><tr>${th('nome','Responsável')}${th('ult','Últ. acesso','c')}${th('sit','Acesso','c')}</tr></thead><tbody>
+        ${L.map(x=>`<tr class="${disp&&disp.id===x.a.id?'eu':''}"><td><b>${esc(x.nome)}</b><small class="tp"><span class="st ${x.lib?'ok':'pd'}">${x.lib?'Liberado':'Aguardando'}</span> ${esc(x.tipo)}${disp&&disp.id===x.a.id?' · este aparelho':''}</small></td><td class="c nw">${dt(x.ult)}</td>
+          <td class="c">${x.lib?`<button type="button" class="ac blq" data-b="${esc(x.a.id)}">Bloquear</button>`:`<button type="button" class="ac lib" data-l="${esc(x.a.id)}">Liberar</button>`}</td></tr>`).join('')||'<tr><td colspan="3" class="c">Nenhum aparelho cadastrado.</td></tr>'}
+        </tbody></table></div></div>`};
+    const muda=async(id,lib)=>{desenha('Gravando…');await buscar();const c=cache||{aparelhos:{},perms:{}};const ap=c.aparelhos[id]||{};const p=Object.assign({id:'perm-'+id,disp:id,nomeDisp:ap.nome||'',sis:[]},c.perms['perm-'+id]||{});
+      const s=new Set(p.del?[]:(p.sis||[]));if(lib)s.add(SIS);else s.delete(SIS);p.sis=[...s];p.del=false;p.nomeDisp=ap.nome||p.nomeDisp;
+      const ok=await gravarNuvem('perms',p);desenha(ok?'':'Sem internet: não foi gravado. Tente de novo.');if(disp&&id===disp.id)checar()};
+    el.onclick=e=>{const o=e.target.closest('[data-o]');if(o){const c=o.dataset.o;ORD=ORD.c===c?{c,d:-ORD.d}:{c,d:1};desenha();return}
+      if(e.target.closest('[data-atu]')){desenha('Atualizando…');buscar().then(c=>desenha(c?'':'Sem internet.'));return}
+      const l=e.target.closest('[data-l]'),b=e.target.closest('[data-b]');const id=(l||b)&&(l||b).dataset[l?'l':'b'];if(!id)return;const ap=(cache.aparelhos||{})[id]||{};
+      if(l)confirmar('Liberar acesso',`Liberar o acesso ao ${esc(NOME_SIS)} para <b>${esc(ap.nome||'')}</b> (${esc(ap.tipo||'')})?`,'✓ Liberar','fjkVd',()=>muda(id,true));
+      else confirmar('Bloquear acesso',`Bloquear o acesso ao ${esc(NOME_SIS)} para <b>${esc(ap.nome||'')}</b> (${esc(ap.tipo||'')})?${disp&&disp.id===id?' <b>Este é o aparelho que você está usando.</b>':''}`,'Bloquear','fjkVm',()=>muda(id,false))};
+    desenha();buscar().then(c=>{if(c&&el.isConnected)desenha()})}
+  /* tela Senhas */
+  function senhas(el){const desenha=msg=>{el.innerHTML=`<div class="fjkSen"><p style="font-size:.78rem;color:#5c6770;margin:0 0 6px">${msg||'As senhas valem em todos os aparelhos.'}</p>
+      ${(window.FJK_SENHAS||['gestao','alterar']).map(t=>t==='gestao'?`<div class="lin"><div><b>Senha para entrar na Gestão</b><small>Pedida ao abrir a Gestão.</small></div><button type="button" class="alt" data-t="gestao">Alterar</button></div>`:`<div class="lin"><div><b>Senha para alterar registros</b><small>Pedida para editar ou excluir lançamentos já gravados.</small></div><button type="button" class="alt" data-t="alterar">Alterar</button></div>`).join('')}</div>`};
+    el.onclick=e=>{const b=e.target.closest('[data-t]');if(!b)return;const t=b.dataset.t,nm=t==='gestao'?'entrar na Gestão':'alterar registros';
+      teclado('Senha atual para '+nm,senha(t),()=>teclado('Nova senha (4 a 8 números)','',v=>teclado('Repita a nova senha',v,async()=>{desenha('Gravando…');await buscar();
+        const r=Object.assign({id:'senhas-'+SIS},regSen());r[t]=v;const ok=await gravarNuvem('cfg',r);desenha(ok?'Senha para '+nm+' alterada.':'Sem internet: a senha não foi alterada.')})))};
+    desenha()}
+  window.FJKAC={senha,pedirSenha,teclado,usuarios,senhas,confirmar,buscar,liberado:()=>liberado};
+  const ini=()=>{checar();buscar().then(c=>{if(c)checar()});setInterval(()=>{if(navigator.onLine)buscar().then(c=>{if(c)checar()})},60000)};
+  if(document.body)ini();else document.addEventListener('DOMContentLoaded',ini);
+})();
+</script>
 </body>
 </html>
